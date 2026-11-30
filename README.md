@@ -15,6 +15,7 @@ productivity/
   babysit/                      # Watch a remote PR/MR until review comments and CI settle
   gh-comment-attribution/       # Mark agent-written GitHub comments with a model callout
   handoff/                      # Compact a conversation into a handoff doc
+  rex-adversarial-review/       # Run a second agent in a Rex split to attack your work
   singleshot-comment-one/       # Trim one file's comments, open a PR/MR
   singleshot-refactor-one/      # Find one refactor, implement it, open a PR/MR
   singleshot-untested-one/      # Find one file that needs tests, write them, open a PR/MR
@@ -29,6 +30,7 @@ productivity/
 - **[productivity/babysit](productivity/babysit/SKILL.md)** — Watches a remote pull/merge request for new review comments and CI failures, fixing legitimate issues and replying until it settles. Host- and CI-agnostic.
 - **[productivity/gh-comment-attribution](productivity/gh-comment-attribution/SKILL.md)** — Puts a `[!NOTE]` callout naming the agent model at the top of every GitHub comment an agent writes on the user's behalf, so readers know who wrote it.
 - **[productivity/handoff](productivity/handoff/SKILL.md)** — Compacts the current conversation into a handoff document for another agent to pick up. Originally by [Matt Pocock](https://github.com/mattpocock/skills) (MIT).
+- **[productivity/rex-adversarial-review](productivity/rex-adversarial-review/SKILL.md)** — Launches another harness or model in a Rex split in the same tab to review your work adversarially, then verifies its findings. Asks which harness to use if you don't name one.
 - **[productivity/singleshot-comment-one](productivity/singleshot-comment-one/SKILL.md)** — Trims, rewrites, or deletes the comments in one file, changing no code, and opens a pull/merge request. Defers to the project's comment rules and any unslop/humanize skill. Learns generic lessons from rejected requests.
 - **[productivity/singleshot-refactor-one](productivity/singleshot-refactor-one/SKILL.md)** — Autonomously finds one behavior-preserving refactor, implements it, and opens a pull/merge request. Learns generic lessons from rejected requests. Originally by [Mike Whittemore](https://gitlab.com/mike-whittemore/claude/-/tree/main/skills/singleshot-refactor-one).
 - **[productivity/singleshot-untested-one](productivity/singleshot-untested-one/SKILL.md)** — Finds source files with no tests, picks the one that most needs them, writes tests, and opens a pull/merge request. Learns generic lessons from rejected requests. Originally by [Mike Whittemore](https://gitlab.com/mike-whittemore/claude/-/tree/main/skills/singleshot-untested-one).

@@ -76,3 +76,10 @@ imperative rule per line, with the why.
   `# ----- pane` / `# ----- fetch` inside one class as "a smell: if we need this it means we want an actual domain
   concept to encapsulate this"; the fix was a second class with the fetch in it and an injected dependency, which also
   removed every pass-through.
+- **Load the `philosophy-of-software-design` skill before scoring, and judge every candidate through its lens.** Ask
+  whether the change makes a module deeper, hides information, removes a pass-through, or collapses a real repetition.
+  If it does none of these, it is tactical tidying: don't open a request for it, however clean the diff. Swapping a
+  hand-written loop or default for a standard-library call (a min, a find, a filter, a first-non-zero) usually lands
+  here. Why: five of ten requests in one batch were closed under that review as "tactical tidying rather than a design
+  improvement". One that traded a flag for a guard against a library panic was closed as "a trade, not a
+  simplification".

@@ -71,8 +71,10 @@ Run it so each line reaches you as it happens:
 - **Claude Code:** start it with the `Monitor` tool (load it with
   ToolSearch if it is deferred): `<skill-dir>/scripts/watch-subagents`.
   Every line becomes a notification, and you stay free to talk to the user.
-  Give it the longest timeout Monitor allows and start it again when it
-  expires. A restarted watcher skips what it already reported.
+  Monitor stops it after 30 minutes at most, so give it the longest timeout
+  and start it again each time it expires. Restarting is always safe. The
+  watcher keeps a state file of what it already reported, so it repeats
+  nothing and still reports anything that happened while it was down.
 - **Other harnesses:** run `<skill-dir>/scripts/watch-subagents --once` as a
   background command. It exits after one report, so start it again after you
   handle each one. It records what it already reported, so a restart never
@@ -90,6 +92,13 @@ For Codex, use `codex "<same prompt>"` instead. Save `.block_ids[0]` and
 `.window_id`, then name the tab: `rex window rename <window_id> <name>`.
 The watcher picks up new `agent:` panes as they appear, so you can launch
 more later without restarting it.
+
+Tabs keep agents out of the user's way. A split (`rex split --label
+"agent:<name>" ...`) works just as well when the user wants agents side by
+side. Only the label matters.
+
+To watch an agent that is already running without the label, rename its pane:
+`rex block rename <block> agent:<name>`. This renames a pane, not a session.
 
 Tell the user which tabs you opened, then end your turn and wait for the watcher.
 

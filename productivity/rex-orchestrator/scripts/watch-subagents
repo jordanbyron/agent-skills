@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Report when Rex subagents need the orchestrator.
+
+Watches the Rex session that holds $REX_BLOCK and prints one line each time a
+subagent pane needs attention:
+
+    <name> <event> <block_id> [message]
+
+<name> is the pane label with the prefix removed. <event> is one of:
+
+    blocked:permission  blocked:question  blocked:auth  blocked
+                        the agent is waiting on a prompt
+    done                the agent finished a turn; read what it said
+    error               the agent reported that it failed
+    exited:<code>       the agent's program exited
+    closed              the pane was closed
+
+A subagent is any terminal pane whose label starts with the prefix (default
+"agent:"). Agents report their state with OSC 7501 (Program Status Protocol),
+which Claude Code and Codex both emit. Panes created after the watcher starts
+are picked up as they appear.
+
+On start, the watcher first reports any subagent that is already blocked, done
+or in error, so nothing is missed between launching agents and starting the
+watcher. Every report is recorded in a state file so a restarted watcher never
+repeats one. With --once it exits after the first line, which suits harnesses
+that can only wait for a background command to finish.
+
+Exit status: 0 after --once reports, 1 if the Rex event stream ends, 2 on
+usage errors.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+ATTENTION = {"blocked", "done", "error"}
+
+
+def rex_json(*args):
+    out = subprocess.run(["rex", *args], capture_output=True, text=True)
+    if out.returncode != 0:
+        return None
+    try:
+        return json.loads(out.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+class Watcher:
+    def __init__(self, session, prefix, once, state_path):
+        self.session = session
+        self.prefix = prefix
+        self.once = once
+        self.state_path = state_path
+        self.labels = {}  # block_id -> label, kept after a pane closes
+        self.ended = set()  # blocks already reported as exited or closed
+        self.seen = self._load_seen()
+
+    # Reports
+
+    def _load_seen(self):
+        try:
+            with open(self.state_path) as f:
+                return set(line.strip() for line in f if line.strip())
+        except OSError:
+            return set()
+
+    def report(self, block_id, event, msg="", key=None):
+        """Print one line unless this exact report was already made."""
+        key = key or f"{block_id}|{event}"
+        if key in self.seen:
+            return
+        self.seen.add(key)
+        try:
+            with open(self.state_path, "a") as f:
+                f.write(key + "\n")
+        except OSError:
+            pass
+        name = self.labels[block_id][len(self.prefix):]
+        line = f"{name} {event} {block_id}"
+        if msg:
+            line += f" {msg}"
+        print(line, flush=True)
+        if self.once:
+            sys.exit(0)
+
+    def report_status(self, block_id, record):
+        state = record.get("state")
+        if state not in ATTENTION:
+            return
+        event = state
+        if state == "blocked" and record.get("kind"):
+            event = f"blocked:{record['kind']}"
+        # updated_at makes each new turn's "done" a distinct report.
+        key = f"{block_id}|{event}|{record.get('updated_at', '')}"
+        self.report(block_id, event, record.get("msg", ""), key)
+
+    # Subagent lookup
+
+    def refresh_labels(self):
+        listing = rex_json("block", "ls", "-s", self.session, "--json") or {}
+        for block in listing.get("blocks", []):
+            label = block.get("label") or ""
+            if label.startswith(self.prefix):
+                self.labels[block["block_id"]] = label
+
+    def is_subagent(self, block_id):
+        if block_id not in self.labels:
+            self.refresh_labels()
+        return block_id in self.labels
+
+    # Main loop
+
+    def snapshot(self):
+        self.refresh_labels()
+        for block_id in list(self.labels):
+            status = rex_json("block", "call", "-b", block_id, "program_status")
+            for record in (status or {}).get("records", []):
+                if not record.get("id"):  # root record only
+                    self.report_status(block_id, record)
+
+    def handle(self, event):
+        if event.get("type") != "session_event":
+            return
+        inner = event.get("payload", {}).get("event", {})
+        payload = inner.get("payload", {})
+        block_id = payload.get("block_id")
+        if not block_id:
+            return
+
+        # Learn the label while the pane exists: one that exits quickly is
+        # closed before its child_exited event could be looked up.
+        if inner.get("type") == "block_created":
+            self.refresh_labels()
+            return
+
+        if inner.get("type") == "block_closed":
+            if block_id in self.labels and block_id not in self.ended:
+                self.ended.add(block_id)
+                self.report(block_id, "closed")
+            return
+
+        if inner.get("type") != "block_event":
+            return
+        name = payload.get("name")
+        data = payload.get("payload", {})
+        if name == "program_status_changed":
+            if data.get("id"):  # only the root record speaks for the agent
+                return
+            if self.is_subagent(block_id):
+                self.report_status(block_id, data.get("record", {}))
+        elif name == "child_exited":
+            if self.is_subagent(block_id) and block_id not in self.ended:
+                self.ended.add(block_id)
+                self.report(block_id, f"exited:{data.get('exit_code', '?')}")
+
+    def run(self):
+        # Subscribe before the snapshot so nothing falls between the two.
+        # Reports seen by both are printed once.
+        events = subprocess.Popen(
+            ["rex", "events", "-s", self.session, "--json"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        try:
+            self.snapshot()
+            for line in events.stdout:
+                try:
+                    self.handle(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        finally:
+            events.terminate()
+        print("watcher: Rex event stream ended", flush=True)
+        return 1
+
+
+def default_state_path(session):
+    digest = hashlib.sha1(session.encode()).hexdigest()[:12]
+    base = os.environ.get("TMPDIR") or "/tmp"
+    return os.path.join(base, f"rex-orchestrator-{digest}.seen")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Print one line each time a Rex subagent needs attention."
+    )
+    parser.add_argument(
+        "--prefix", default="agent:", help='label prefix that marks a subagent pane (default "agent:")'
+    )
+    parser.add_argument(
+        "--once", action="store_true", help="exit after the first report"
+    )
+    parser.add_argument(
+        "-s", "--session", help="session or block ID to watch (default $REX_BLOCK)"
+    )
+    parser.add_argument(
+        "--state", help="file that records reports already made (default: one per session in $TMPDIR)"
+    )
+    args = parser.parse_args()
+
+    session = args.session or os.environ.get("REX_BLOCK")
+    if not session:
+        print("watch-subagents: $REX_BLOCK is unset; pass -s", file=sys.stderr)
+        return 2
+
+    state = args.state or default_state_path(f"{session}|{args.prefix}")
+    return Watcher(session, args.prefix, args.once, state).run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

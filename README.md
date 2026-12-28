@@ -80,3 +80,7 @@ The `productivity/handoff/` skill is derived from [mattpocock/skills](https://gi
 The `productivity/unslop/` skill is derived from Lauren Tan's unslop skill in [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/unslop) and [poteto/noodle](https://github.com/poteto/noodle) (MIT, Copyright © 2026 Lauren Tan) — see [`productivity/unslop/LICENSE`](productivity/unslop/LICENSE).
 
 The `productivity/singleshot-refactor-one/` and `productivity/singleshot-untested-one/` skills are from Mike Whittemore's [mike-whittemore/claude](https://gitlab.com/mike-whittemore/claude) (commit `c900583`). `singleshot-refactor-one/LESSONS.md` has two extra entries added here.
+
+## Workflow checks
+
+[Design evals](evals/README.md) exercise implementation, independent review, delegation and mechanical edits.

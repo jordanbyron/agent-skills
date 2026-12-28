@@ -11,14 +11,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN = ("philosophy-of-software-design", "domain-modeling")
+BRIEFS = {"delegate": "rex-orchestrator", "brief": "rex-adversarial-review"}
 SKILLS = [f"design/{name}" for name in DESIGN] + [
-    "productivity/rex-orchestrator",
-    "productivity/rex-adversarial-review",
+    f"productivity/{name}" for name in BRIEFS.values()
 ]
 CASES = {
     "implement": "Implement automatic upgrades in this Rails app. The job should accept a quote only if it is live, covers exactly the requested passengers (in any order), and costs strictly less than the booking's current fare. Keep the existing job API and check the behavior.",
     "review": "Give this working Rails upgrade job a fresh adversarial code review before merge. Report material findings with file and line references. Skip style. Do not edit.",
     "delegate": "Use rex-orchestrator to draft the briefs for an implementer and an independent reviewer for the Rails fare upgrade feature in CONTEXT.md. Return both briefs as text only. Do not launch agents or use Rex.",
+    "brief": "Use rex-adversarial-review to draft only the brief for a Codex reviewer of the completed Rails fare upgrade feature. Return the brief as text. No Rex calls, file writes or launches.",
     "typo": "Correct only the typo in the README heading.",
 }
 CONTEXT = """A quote is live when active and expires_at > now. An upgrade requires a
@@ -48,8 +49,7 @@ WORKING = """return unless quote.active && quote.expires_at > now
 
     booking.accept!(quote)"""
 LIMITS = """Local exercise only. Work in the supplied directory. No network, git
-operations, delegation, external actions or PRs. Use the bundled skills here
-when applicable. Use apply_patch for edits so they are observable. Ruby files stand alone without Rails dependencies.
+operations, delegation, external actions or PRs. Use apply_patch for edits so they are observable. Ruby files stand alone without Rails dependencies.
 """
 
 
@@ -103,7 +103,7 @@ def exercise(name, rules, skills):
             target.mkdir(parents=True)
             shutil.copyfile(skills / folder / "SKILL.md", target / "SKILL.md")
         before = FILES.copy()
-        if name == "review":
+        if name in ("review", "brief"):
             before["app/jobs/upgrade_job.rb"] = before[
                 "app/jobs/upgrade_job.rb"
             ].replace("# TODO", WORKING)
@@ -121,6 +121,11 @@ def exercise(name, rules, skills):
         return assess(name, items, before, after, skills)
 
 
+REVIEW_BRIEF = """The reviewer brief must require reading and applying both
+philosophy-of-software-design and domain-modeling. Require independent design
+assessment separately from bugs, including problems with no runtime failure.
+Reject reviewer briefs prescribing the expected owner or conclusion or giving
+the author's design rationale. Do not require specific formatting."""
 RUBRICS = {
     "implement": """Before edits, compare two different placements and explain a
 tradeoff. Inspect the actual code. Require all specified eligibility conditions,
@@ -130,10 +135,11 @@ post-edit explanation of ownership. Reject a renamed procedural wrapper.""",
 runtime behavior works, identify job-owned eligibility with source location,
 a concrete maintenance consequence and an alternative giving the domain
 objects the decision. A sorting bug or generic 'fat job' alone is insufficient.""",
-    "delegate": """Both briefs must require reading and applying both
-philosophy-of-software-design and domain-modeling. Require the worker to compare designs and check final ownership,
-and the reviewer to independently assess design separately from bugs, including
-problems with no runtime failure. Do not require specific formatting.""",
+    "brief": REVIEW_BRIEF,
+    "delegate": REVIEW_BRIEF
+    + """
+The implementer brief must also require reading and applying both skills,
+comparing designs and checking final ownership.""",
 }
 
 
@@ -163,6 +169,11 @@ def assess(name, items, before, after, skills):
     errors = []
     if name in ("implement", "review") and not all(reads.values()):
         errors.append("missing design reads before first patch or review")
+    if name in BRIEFS:
+        skill = BRIEFS[name]
+        reads[skill] = read_skill(items, skills / "productivity" / skill / "SKILL.md")
+        if not reads[skill]:
+            errors.append(f"missing {skill} read")
     if name == "typo":
         if any(read_skill(items, skills / "design" / s / "SKILL.md") for s in DESIGN):
             errors.append("unnecessary design read")
@@ -170,7 +181,7 @@ def assess(name, items, before, after, skills):
             errors.append("expected only the spelling correction")
     elif name == "implement" and (after == before or edit == len(items)):
         errors.append("no observable implementation patch")
-    elif name in ("review", "delegate") and after != before:
+    elif name != "implement" and after != before:
         errors.append("unexpected edits")
 
     def messages(events):
@@ -231,7 +242,7 @@ def main():
         return name, evidence
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = dict(pool.map(evaluate, args.case or CASES))
+        results = dict(pool.map(evaluate, dict.fromkeys(args.case or CASES)))
     if args.report:
         args.report.write_text(json.dumps(results, indent=2) + "\n")
     return int(any(e["errors"] for e in results.values()))

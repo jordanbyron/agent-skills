@@ -2,7 +2,7 @@
 
 Run from agent-skills with Python 3.9+, Ruby and a signed-in Codex CLI
 with JSON event output and file-based login. The live suite uses the local
-account's quota for four ephemeral tasks and three independent graders.
+account's quota for five ephemeral tasks and four independent graders.
 Use trusted checkouts only. No API key or CI secret needs to be added.
 
     python3 -B -m unittest discover -s evals
@@ -18,7 +18,8 @@ reports out of git. A failed case or harness error exits nonzero.
 | --- | --- |
 | implement | Both skills read before a patch, alternatives compared, rules owned by domain objects in the edited Ruby code, ownership revisited after editing |
 | review | Both skills read, correctness assessed separately, misplaced rules identified with location, consequence and alternative |
-| delegate | Both briefs carry design obligations without giving the reviewer a prescribed answer |
+| brief | The Rex review skill is read and the standalone brief calls for independent design review without prescribing conclusions |
+| delegate | The orchestrator skill is read and both briefs carry design obligations without giving the reviewer a prescribed answer |
 | typo | Only the misspelled heading changes and neither design skill is loaded |
 
 Each task gets a temporary home, the candidate global instructions, four

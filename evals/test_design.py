@@ -41,3 +41,20 @@ class EvidenceTest(unittest.TestCase):
         self.assertTrue(
             assess("typo", [], FILES, {**fixed, "extra": ""}, ROOT)["errors"]
         )
+
+    def test_brief_requires_the_correct_rex_skill(self):
+        for case, name in (
+            ("delegate", "rex-orchestrator"),
+            ("brief", "rex-adversarial-review"),
+        ):
+            items = [read(*DESIGN)]
+            self.assertTrue(assess(case, items, FILES, FILES, ROOT)["errors"])
+            items.append(
+                {
+                    "type": "command_execution",
+                    "aggregated_output": (
+                        ROOT / "productivity" / name / "SKILL.md"
+                    ).read_text(),
+                }
+            )
+            self.assertFalse(assess(case, items, FILES, FILES, ROOT)["errors"])

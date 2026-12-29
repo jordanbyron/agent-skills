@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Use when designing models, planning features, structuring controllers, or making architectural decisions in a Rails app. Triggers on questions like "how should I model X", "where does this logic go", "should I make a service object", adding new resources, or restructuring existing domain logic. Use this skill whenever the user is thinking about where behavior lives in their app.
+description: Use when implementing, fixing, delegating or reviewing Rails behavior, business rules, transitions, models or controllers. Also use for MVC modeling questions. Reassess when an ordinary task reveals a decision about where logic belongs. Skip purely mechanical edits.
 ---
 
 # Domain Modeling
@@ -8,6 +8,12 @@ description: Use when designing models, planning features, structuring controlle
 This skill guides domain modeling decisions. The approach favors rich models, vanilla Rails conventions, and pragmatic simplicity over architectural ceremony.
 
 The principles here are strong defaults, not commandments. Sometimes the right call is something different. Trust your judgment and the user's context.
+
+Trace one business rule from its caller to the object that knows the facts.
+During implementation and review, look for callers interpreting raw fields
+or repeating a decision. Try changing one rule. Which objects need edits?
+A coordinator may sequence work while a domain object decides what is valid.
+Explain exceptions using the actual responsibilities in this application.
 
 ## The Core Idea
 

@@ -38,6 +38,16 @@ directory-trust prompts in the subagent. Content always travels through
 files: text typed with `rex send` that contains a newline submits early, and
 text that starts with `-` fails to parse.
 
+For work affecting responsibilities or interfaces, require the worker to read
+and apply philosophy-of-software-design. For Rails behavior name both
+philosophy-of-software-design and domain-modeling in the brief and point to
+relevant domain docs. Skip mechanical edits. Ask implementers to compare two
+designs before significant edits, flag scope that forces misplaced behavior
+and check ownership in the final diff. Ask reviewers to assess design separately
+from correctness, with a likely change, consequence and simpler alternative
+even when tests pass. Keep the author's rationale out of review briefs.
+Check ownership across the combined diff yourself before handoff.
+
 A brief says:
 
 - the goal and the done condition,

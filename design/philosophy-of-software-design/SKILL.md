@@ -1,20 +1,12 @@
 ---
 name: philosophy-of-software-design
 description: >
-  Use this skill any time the user is shaping code structure rather than fixing
-  or explaining it. Trigger on phrases like "I'm about to build...",
-  "how should I structure...", "should I split/combine...", "one class or
-  several...", "designing an API/interface/module/service/pipeline", "writing
-  interface docs before I implement", "refactoring to make it cleaner", "this
-  feels off", or reviewing code for too many methods, awkward boundaries, leaky
-  abstractions, or shallow wrappers. The signal is *structural judgment about
-  code* — choosing what goes where, what an interface exposes, how
-  responsibilities divide across classes/modules/methods. Trigger even when the
-  word "design" is absent and the phrasing is casual or embedded in a coding
-  task ("before I start coding, how should I organize X"). Skip for: pure
-  debugging, stack traces, lint/syntax/typo fixes, language or concept
-  explanations, and non-code design like UI mockups, DB schemas, or infra
-  diagrams.
+  Use when implementing, fixing, delegating or reviewing code that changes
+  responsibilities, interfaces or abstractions, including Rails behavior.
+  Trigger on structural decisions discovered during work, even when asked
+  only to ship a feature or find bugs. Also use for design questions about
+  module boundaries, APIs and refactoring. Skip pure diagnosis, mechanical
+  edits, concept explanations and non-code design.
 ---
 
 # Philosophy of Software Design
@@ -95,6 +87,11 @@ Difficulty naming often reveals a deeper design problem.
 **Nonobvious Code** — If the behavior can't be understood with a quick reading,
 something needs to change: a comment, a renamed variable, a restructured flow.
 Software should be designed for ease of reading, not ease of writing.
+
+Before handoff, trace a likely change through the actual diff. In review,
+independently report the locations, cost and simpler alternative for each
+material design problem, even if every test passes. If clean, explain which
+boundaries keep the change local. Keep correctness findings separate.
 
 ### 4. Apply the core design principles actively
 

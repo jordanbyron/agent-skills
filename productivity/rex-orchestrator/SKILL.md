@@ -27,8 +27,11 @@ so give every subagent that changes code its own git worktree
 (`git worktree add <repo>/.worktrees/<name> -b <branch>`). Read-only
 subagents (research, review) can share the checkout.
 
-Pick the harness and model the user named. If they named none, use the
-harness you are running in.
+For adversarial reviewers, read and follow “Choose an adversarial reviewer”
+in rex-adversarial-review, including its launch and verification rules.
+If that skill is unavailable, stop that review and explain why.
+For other agents use the harness and model the user named, defaulting to
+your own harness.
 
 ## 3. Write a brief per subagent
 
@@ -95,10 +98,16 @@ Launch each one in its own tab, in the background, with that label:
 
 ```sh
 rex run --label "agent:<name>" --focus=false -c <worktree> --json -- \
-  claude "Read tmp/orchestrator/<name>/brief.md and follow it."
+  <agent argv>
 ```
 
-For Codex, use `codex "<same prompt>"` instead. Save `.block_ids[0]` and
+Replace `<agent argv>` with the executable and its arguments. For adversarial
+review use **reviewer argv** from rex-adversarial-review verbatim. For other
+agents, an example with default settings is
+`claude "Read tmp/orchestrator/<name>/brief.md and follow it."` or
+`codex "<same prompt>"`. Include any requested model option.
+
+Save `.block_ids[0]` and
 `.window_id`, then name the tab: `rex window rename <window_id> <name>`.
 The watcher picks up new `agent:` panes as they appear, so you can launch
 more later without restarting it.

@@ -93,16 +93,21 @@ Run it so each line reaches you as it happens:
   handle each one. It records what it already reported, so a restart never
   repeats an event and still catches anything that happened in between.
 
-Keep any selected model pinned in the launch examples below.
 Subagents are recognized by pane label: anything labeled `agent:<name>`.
 Launch each one in its own tab, in the background, with that label:
 
 ```sh
 rex run --label "agent:<name>" --focus=false -c <worktree> --json -- \
-  claude "Read tmp/orchestrator/<name>/brief.md and follow it."
+  <agent argv>
 ```
 
-For Codex, use `codex "<same prompt>"` instead. Save `.block_ids[0]` and
+Replace `<agent argv>` with the executable and its arguments. For adversarial
+review use **reviewer argv** from rex-adversarial-review verbatim. For other
+agents, an example with default settings is
+`claude "Read tmp/orchestrator/<name>/brief.md and follow it."` or
+`codex "<same prompt>"`. Include any requested model option.
+
+Save `.block_ids[0]` and
 `.window_id`, then name the tab: `rex window rename <window_id> <name>`.
 The watcher picks up new `agent:` panes as they appear, so you can launch
 more later without restarting it.

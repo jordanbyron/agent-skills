@@ -27,8 +27,11 @@ so give every subagent that changes code its own git worktree
 (`git worktree add <repo>/.worktrees/<name> -b <branch>`). Read-only
 subagents (research, review) can share the checkout.
 
-Pick the harness and model the user named. If they named none, use the
-harness you are running in.
+For adversarial reviewers, read and follow “Choose an adversarial reviewer”
+in rex-adversarial-review, including its launch and verification rules.
+If that skill is unavailable, stop that review and explain why.
+For other agents use the harness and model the user named, defaulting to
+your own harness.
 
 ## 3. Write a brief per subagent
 
@@ -90,6 +93,7 @@ Run it so each line reaches you as it happens:
   handle each one. It records what it already reported, so a restart never
   repeats an event and still catches anything that happened in between.
 
+Keep any selected model pinned in the launch examples below.
 Subagents are recognized by pane label: anything labeled `agent:<name>`.
 Launch each one in its own tab, in the background, with that label:
 
